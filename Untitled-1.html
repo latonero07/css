@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendar 2026 - Clickable Holidays</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f0f4ff;
+      text-align: center;
+    }
+    .calendar {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px #ccc;
+      text-align: left;
+    }
+    .month-block {
+      margin-bottom: 40px;
+    }
+    .month-name {
+      font-weight: bold;
+      font-size: 1.3rem;
+      margin-bottom: 10px;
+    }
+    .weekdays, .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .weekday {
+      font-weight: bold;
+      text-align: center;
+      padding: 6px 0;
+      background: #e3e9ff;
+      border-radius: 6px;
+    }
+    .day {
+      background: #f8f9ff;
+      border: 1.5px solid #bbb;
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 0.95rem;
+      color: #444;
+      min-height: 70px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      cursor: default;
+      position: relative;
+    }
+    .day.sunday {
+      color: #d32f2f;
+      border-color: #d32f2f;
+    }
+    .day.holiday {
+      border-color: #d32f2f;
+      color: #d32f2f;
+    }
+    .day.holiday span, .day.holiday img {
+      cursor: pointer;
+    }
+    .holiday-image {
+      width: 40px;
+      height: 40px;
+      margin-top: 6px;
+      border-radius: 6px;
+      user-select: none;
+      box-shadow: 0 0 6px rgba(211, 47, 47, 0.6);
+    }
+    #holiday-popup {
+      position: absolute;
+      background: white;
+      border: 2px solid #d32f2f;
+      border-radius: 8px;
+      padding: 14px 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      display: none;
+      z-index: 1000;
+      width: 220px;
+      text-align: center;
+      font-weight: 700;
+      color: #d32f2f;
+    }
+    #holiday-popup img {
+      max-width: 100%;
+      height: auto;
+      margin-bottom: 8px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Calendar 2026</h1>
+  <div class="calendar" id="calendar"></div>
+
+  <div id="holiday-popup">
+    <img id="holiday-image" src="" alt="Holiday" />
+    <div id="holiday-name"></div>
+  </div>
+
+<script>
+  const calendar = document.getElementById('calendar');
+  const popup = document.getElementById('holiday-popup');
+  const popupImage = document.getElementById('holiday-image');
+  const popupName = document.getElementById('holiday-name');
+
+  const months = [
+    { name: "January", days: 31 },
+    { name: "February", days: 28 },
+    { name: "March", days: 31 },
+    { name: "April", days: 30 },
+    { name: "May", days: 31 },
+    { name: "June", days: 30 },
+    { name: "July", days: 31 },
+    { name: "August", days: 31 },
+    { name: "September", days: 30 },
+    { name: "October", days: 31 },
+    { name: "November", days: 30 },
+    { name: "December", days: 31 }
+  ];
+
+  const holidays = [
+    { month: 1, day: 1, name: "New Year's Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUPWZRLDrnkpC-9ma8Py29_UHQ3U6NmW1N2Q&s" },
+    { month: 2, day: 17, name: "Chinese New Year", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRoODbmoznX3d6Zp5VPl9x6ct9QI9e17FKEBA&s" },
+    { month: 3, day: 20, name: "Eid’l Fitr (Tentative)", image: "https://www.prc.gov.ph/sites/default/files/Eid%20Mubarak%20Eidl%20fitr%20042025.png" },
+    { month: 4, day: 2, name: "Maundy Thursday", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQLzxZRbeRBmruFkwdY58Rr0VqztbQAc29BLA&s" },
+    { month: 4, day: 3, name: "Good Friday", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdrxNq84qgqfNdhtUAmWYhrsJ1gzuxWwnmNA&s" },
+    { month: 4, day: 4, name: "Black Saturday", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTIkmMkzkP05JNpN25LlMSqUkFDNcTj16d9aw&s" },
+    { month: 4, day: 9, name: "Araw ng Kagitingan", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRarHILH-BQ1jp2p1PlJQ6Kyc3NGFAp1JjgcQ&s" },
+    { month: 5, day: 1, name: "Labor Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRZEw6dGu4GV9pcKNZynogax1_m7wD5J0X5yw&s" },
+    { month: 5, day: 27, name: "Eid’l Adha (Tentative)", image: "https://i0.wp.com/wayph.com/wp-content/uploads/2024/05/Eid-Al-Adha-holiday.png?fit=960%2C475&ssl=1" },
+    { month: 6, day: 12, name: "Independence Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRYtcAcMOXaCNfWnmAy1oaSwirD2vI55IdJkQ&s" },
+    { month: 8, day: 21, name: "Ninoy Aquino Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR--ERkuTPSEXqAxbAaf28d0COoP1KNe7R-sA&s" },
+    { month: 8, day: 31, name: "National Heroes Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTX9JEtxWkyhm3IR-UIkQ7o4tm6A3K3NCkggg&s" },
+    { month: 11, day: 1, name: "All Saints’ Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTxTuYe_5YEomcHUbowuENAZ1moQw9C36v_Gw&s" },
+    { month: 11, day: 2, name: "All Souls’ Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRm2J5LF6VmDSbKxdOqIS4UREoZTQHhH31XTQ&s" },
+    { month: 11, day: 30, name: "Bonifacio Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTc2i8Mxy_FRlAvjuBm-4vv6xLI3LBbqJk1KQ&s" },
+    { month: 12, day: 8, name: "Feast of the Immaculate Conception", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFoNmKlSlUsFkOB6YM1ekWaoY9PBng3MWBWA&s" },
+    { month: 12, day: 24, name: "Christmas Eve", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPZ4c2_FpCwt1E0Y2h5S6lmTpTcHjj5jGjMw&s" },
+    { month: 12, day: 25, name: "Christmas Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0oEXsaLckgAL4QEpBQZh9lFrsJABh-vUbcg&s" },
+    { month: 12, day: 30, name: "Rizal Day", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRqOnMTKnWQQZuo-E5b1O2kRhxs5II6xnGBiA&s" },
+    { month: 12, day: 31, name: "Last Day of the Year", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSgBbaUpjnLA4FggS-mFHyBl-jkGXfVEHfDDQ&s" }
+  ];
+
+  function getFirstDay(year, month) {
+    return new Date(year, month, 1).getDay();
+  }
+
+  months.forEach((month, index) => {
+    const monthBlock = document.createElement("div");
+    monthBlock.classList.add("month-block");
+
+    const title = document.createElement("div");
+    title.className = "month-name";
+    title.textContent = month.name;
+    monthBlock.appendChild(title);
+
+    const weekdays = document.createElement("div");
+    weekdays.classList.add("weekdays");
+    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(day => {
+      const wd = document.createElement("div");
+      wd.classList.add("weekday");
+      wd.textContent = day;
+      weekdays.appendChild(wd);
+    });
+    monthBlock.appendChild(weekdays);
+
+    const days = document.createElement("div");
+    days.classList.add("days");
+
+    const blanks = getFirstDay(2026, index);
+    for (let i = 0; i < blanks; i++) {
+      const empty = document.createElement("div");
+      empty.classList.add("day");
+      empty.style.visibility = "hidden";
+      days.appendChild(empty);
+    }
+
+    for (let dayNum = 1; dayNum <= month.days; dayNum++) {
+      const day = document.createElement("div");
+      day.classList.add("day");
+
+      const dayOfWeek = (blanks + dayNum - 1) % 7;
+      if (dayOfWeek === 0) {
+        day.classList.add("sunday");
+      }
+
+      const holiday = holidays.find(h => h.month === index + 1 && h.day === dayNum);
+      if (holiday) {
+        day.classList.add("holiday");
+        day.textContent = "";
+
+        const dayNumberSpan = document.createElement("span");
+        dayNumberSpan.textContent = dayNum;
+        dayNumberSpan.style.fontWeight = "bold";
+        dayNumberSpan.style.cursor = "pointer";
+        day.appendChild(dayNumberSpan);
+
+        const holidayImg = document.createElement("img");
+        holidayImg.src = holiday.image;
+        holidayImg.alt = holiday.name;
+        holidayImg.className = "holiday-image";
+        holidayImg.style.cursor = "pointer";
+        day.appendChild(holidayImg);
+
+        function showPopup() {
+          popupImage.src = holiday.image;
+          popupName.textContent = holiday.name;
+          const rect = day.getBoundingClientRect();
+          popup.style.top = `${rect.top + window.scrollY - popup.offsetHeight - 10}px`;
+          popup.style.left = `${rect.left + window.scrollX + rect.width / 2 - popup.offsetWidth / 2}px`;
+          popup.style.display = "block";
+        }
+
+        dayNumberSpan.addEventListener("click", (e) => {
+          e.stopPropagation();
+          showPopup();
+        });
+        holidayImg.addEventListener("click", (e) => {
+          e.stopPropagation();
+          showPopup();
+        });
+
+      } else {
+        day.textContent = dayNum;
+      }
+
+      days.appendChild(day);
+    }
+
+    monthBlock.appendChild(days);
+    calendar.appendChild(monthBlock);
+  });
+
+  document.addEventListener("click", () => {
+    popup.style.display = "none";
+  });
+</script>
+
+</body>
+</html>
